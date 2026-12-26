@@ -1,0 +1,11 @@
+# Spring Boot 运行配置（相当于前端的 .env + vite.config）
+server:
+  port: 8080 # 后端内置 Tomcat 对外监听端口
+
+spring:
+  datasource:
+    # 连接 Docker 暴露在本机的 PostGIS（端口、库名、账密须与 docker-compose.yml 一致）
+    url: jdbc:postgresql://localhost:15432/geoguard
+    username: geoguard
+    password: geoguard123
+    driver-class-name: org.postgresql.Driver
