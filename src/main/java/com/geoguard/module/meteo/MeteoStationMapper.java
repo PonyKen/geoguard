@@ -1,5 +1,6 @@
 package com.geoguard.module.meteo;
 
+import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 import java.util.List;
 
@@ -37,4 +38,24 @@ public interface MeteoStationMapper {
         ORDER BY s.station_code, o.obs_time DESC
         """)
     List<StationLatestVO> selectLatestStations();
+
+    @Select("""
+        SELECT DISTINCT ON (s.station_code)
+            s.station_code       AS stationCode,
+            s.station_name       AS stationName,
+            s.province           AS province,
+            s.elevation_m        AS elevationM,
+            o.obs_time           AS obsTime,
+            o.rain_1h            AS rain1h,
+            o.temp_c             AS tempC,
+            o.humidity           AS humidity,
+            o.wind_speed         AS windSpeed,
+            o.wind_dir           AS windDir,
+            ST_AsGeoJSON(s.geom) AS geomJson
+        FROM meteo_station s
+        JOIN meteo_obs o ON s.station_code = o.station_code
+        WHERE s.province = #{province}
+        ORDER BY s.station_code, o.obs_time DESC
+        """)
+    List<StationLatestVO> selectStationsByProvince(@Param("province") String province);
 }

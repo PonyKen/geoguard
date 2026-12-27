@@ -1,8 +1,10 @@
 package com.geoguard.module.meteo;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.geoguard.common.Result;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.*;
@@ -24,17 +26,33 @@ public class MeteoStationController {
     }
 
     /**
-     * 获取全部自动气象站最新观测数据（GeoJSON FeatureCollection 格式）。
+     * 接口 1：获取全部自动气象站最新观测数据
      * 完整接口路径：GET /api/meteo/stations/latest
      */
     @GetMapping("/latest")
-    public Map<String, Object> getLatestStationsGeoJson() throws Exception {
+    public Result<Map<String, Object>> getLatestStationsGeoJson() throws Exception {
         // 1. 调用 Mapper 查询数据库，拿到每个站最新一条记录
         List<StationLatestVO> rows = stationMapper.selectLatestStations();
+        return buildGeoJsonResult(rows);
+    }
 
-        // 2. 遍历记录，拼装为标准 GeoJSON features 数组（LinkedHashMap 可保持字段顺序）
+    /**
+     * 接口 2（新写的）：按省份获取自动气象站最新观测数据
+     * GET /api/meteo/stations/by-province?province=北京
+     */
+    @GetMapping("/by-province")
+    public Result<Map<String, Object>> getStationsByProvince(@RequestParam("province") String province) throws Exception {
+        List<StationLatestVO> rows = stationMapper.selectStationsByProvince(province);
+        return buildGeoJsonResult(rows);
+    }
+
+    /**
+     * 公共辅助方法：把站点列表组装成统一格式的 GeoJSON 返回体
+     * （private 表示只在当前类内部调用，不对外暴露接口）
+     */
+    private Result<Map<String, Object>> buildGeoJsonResult(List<StationLatestVO> rows) throws Exception{
         List<Map<String, Object>> features = new ArrayList<>();
-        for (StationLatestVO row : rows) {
+        for (StationLatestVO row : rows){
             Map<String, Object> props = new LinkedHashMap<>();
             props.put("stationCode", row.getStationCode());
             props.put("stationName", row.getStationName());
@@ -49,22 +67,15 @@ public class MeteoStationController {
 
             Map<String, Object> feature = new LinkedHashMap<>();
             feature.put("type", "Feature");
-            // objectMapper.readTree() 相当于 JS 的 JSON.parse()，防止前端拿到带转义符的字符串
             feature.put("geometry", objectMapper.readTree(row.getGeomJson()));
             feature.put("properties", props);
             features.add(feature);
         }
 
-        // 3. 封装为 GeoJSON FeatureCollection
         Map<String, Object> featureCollection = new LinkedHashMap<>();
         featureCollection.put("type", "FeatureCollection");
         featureCollection.put("features", features);
 
-        // 4. 套上统一接口返回外衣 { code, message, data }
-        Map<String, Object> result = new LinkedHashMap<>();
-        result.put("code", 200);
-        result.put("message", "success");
-        result.put("data", featureCollection);
-        return result;
+        return Result.ok(featureCollection);
     }
 }
