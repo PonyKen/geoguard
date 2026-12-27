@@ -58,4 +58,11 @@ public interface MeteoStationMapper {
         ORDER BY s.station_code, o.obs_time DESC
         """)
     List<StationLatestVO> selectStationsByProvince(@Param("province") String province);
+
+    //获取站点总数
+    @Select("""
+        SELECT COUNT(*)
+        FROM meteo_station
+        """)
+    Long countStations();
 }
