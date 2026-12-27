@@ -2,6 +2,7 @@ package com.geoguard.module.meteo;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -26,7 +27,7 @@ public class MeteoStationService {
     /**
      * 业务 1：获取全部气象站最新 GeoJSON
      */
-    public Map<String, Object> getLatestGeoJson() throws Exception {
+    public Map<String, Object> getLatestGeoJson() {
         List<StationLatestVO> rows = stationMapper.selectLatestStations();
         return buildFeatureCollection(rows);
     }
@@ -34,7 +35,7 @@ public class MeteoStationService {
     /**
      * 业务 2：按省份获取气象站最新 GeoJSON
      */
-    public Map<String, Object> getGeoJsonByProvince(String province) throws Exception {
+    public Map<String, Object> getGeoJsonByProvince(String province) {
         List<StationLatestVO> rows = stationMapper.selectStationsByProvince(province);
         return buildFeatureCollection(rows);
     }
@@ -47,9 +48,76 @@ public class MeteoStationService {
     }
 
     /**
+     * 业务 4：新增气象站（校验参数合法性后写入 PostGIS）
+     */
+    public void createStation(StationCreateDTO dto){
+        if (dto.getStationCode() == null || dto.getStationCode().isBlank()) {
+            throw new IllegalArgumentException("站号不能为空");
+        }
+        if (dto.getStationName() == null || dto.getStationName().isBlank()) {
+            throw new IllegalArgumentException("站名不能为空");
+        }
+        if (dto.getProvince() == null || dto.getProvince().isBlank()) {
+            throw new IllegalArgumentException("省份不能为空");
+        }
+        if (dto.getLon() == null || dto.getLat() == null
+                || dto.getLon() < -180 || dto.getLon() > 180
+                || dto.getLat() < -90 || dto.getLat() > 90) {
+            throw new IllegalArgumentException("经纬度不合法");
+        }
+        if (dto.getElevationM() == null) {
+            dto.setElevationM(0.0);
+        }
+        stationMapper.insertStation(dto);
+    }
+
+    /**
+     * 业务 5：修改气象站信息
+     */
+    public void updateStation(String stationCode, StationUpdateDTO dto){
+        if (stationCode == null || stationCode.isBlank()) {
+            throw new IllegalArgumentException("站号不能为空");
+        }
+        if (dto.getStationName() == null || dto.getStationName().isBlank()) {
+            throw new IllegalArgumentException("站名不能为空");
+        }
+        if (dto.getProvince() == null || dto.getProvince().isBlank()) {
+            throw new IllegalArgumentException("省份不能为空");
+        }
+        if (dto.getLon() == null || dto.getLat() == null
+                || dto.getLon() < -180 || dto.getLon() > 180
+                || dto.getLat() < -90 || dto.getLat() > 90) {
+            throw new IllegalArgumentException("经纬度不合法");
+        }
+        if (dto.getElevationM() == null) {
+            dto.setElevationM(0.0);
+        }
+
+        int updated = stationMapper.updateStation(stationCode, dto);
+        if (updated == 0) {
+            throw new IllegalArgumentException("站点不存在: " + stationCode);
+        }
+    }
+
+    /**
+     * 业务 6：删除气象站（开启事务：先删观测记录，再删站点本身）
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteStation(String stationCode) {
+        if (stationCode == null || stationCode.isBlank()) {
+            throw new IllegalArgumentException("站号不能为空");
+        }
+        stationMapper.deleteObsByStationCode(stationCode);
+        int deleted = stationMapper.deleteStationByCode(stationCode);
+        if (deleted == 0) {
+            throw new IllegalArgumentException("站点不存在: " + stationCode);
+        }
+    }
+
+    /**
      * 私有工具：把站点列表拼装成纯 GeoJSON FeatureCollection（不包 Result）
      */
-    private Map<String, Object> buildFeatureCollection(List<StationLatestVO> rows) throws Exception {
+    private Map<String, Object> buildFeatureCollection(List<StationLatestVO> rows) {
         List<Map<String, Object>> features = new ArrayList<>();
         for (StationLatestVO row : rows) {
             Map<String, Object> props = new LinkedHashMap<>();
@@ -66,7 +134,11 @@ public class MeteoStationService {
 
             Map<String, Object> feature = new LinkedHashMap<>();
             feature.put("type", "Feature");
-            feature.put("geometry", objectMapper.readTree(row.getGeomJson()));
+            try {
+                feature.put("geometry", objectMapper.readTree(row.getGeomJson()));
+            } catch (Exception e) {
+                throw new RuntimeException("GeoJSON 解析失败", e);
+            }
             feature.put("properties", props);
             features.add(feature);
         }

@@ -1,10 +1,7 @@
 package com.geoguard.module.meteo;
 
 import com.geoguard.common.Result;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.*;
 
@@ -27,7 +24,7 @@ public class MeteoStationController {
      * 完整接口路径：GET /api/meteo/stations/latest
      */
     @GetMapping("/latest")
-    public Result<Map<String, Object>> getLatestStationsGeoJson() throws Exception {
+    public Result<Map<String, Object>> getLatestStationsGeoJson() {
         return Result.ok(stationService.getLatestGeoJson());
     }
 
@@ -36,13 +33,45 @@ public class MeteoStationController {
      * GET /api/meteo/stations/by-province?province=北京
      */
     @GetMapping("/by-province")
-    public Result<Map<String, Object>> getStationsByProvince(@RequestParam("province") String province) throws Exception {
+    public Result<Map<String, Object>> getStationsByProvince(@RequestParam("province") String province) {
         return Result.ok(stationService.getGeoJsonByProvince(province));
     }
 
-    //获取站点总数
+    //接口3：获取站点总数
     @GetMapping("/count")
     public Result<Long> count() {
         return Result.ok(stationService.count());
+    }
+
+    /**
+     * 接口 4：新增自动气象站
+     * POST /api/meteo/stations
+     */
+    @PostMapping
+    public Result<Void> createStation(@RequestBody StationCreateDTO dto) {
+        stationService.createStation(dto);
+        return Result.ok();
+    }
+
+    /**
+     * 接口 5：修改气象站信息
+     * PUT /api/meteo/stations/{stationCode}
+     */
+    @PutMapping("/{stationCode}")
+    public Result<Void> updateStation(
+            @PathVariable("stationCode") String stationCode,
+            @RequestBody StationUpdateDTO dto) {
+        stationService.updateStation(stationCode, dto);
+        return Result.ok();
+    }
+
+    /**
+     * 接口 6：删除气象站（联动删除其观测记录）
+     * DELETE /api/meteo/stations/{stationCode}
+     */
+    @DeleteMapping("/{stationCode}")
+    public Result<Void> deleteStation(@PathVariable("stationCode") String stationCode) {
+        stationService.deleteStation(stationCode);
+        return Result.ok();
     }
 }

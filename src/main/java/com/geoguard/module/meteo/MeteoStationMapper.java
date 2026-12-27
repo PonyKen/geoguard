@@ -1,7 +1,7 @@
 package com.geoguard.module.meteo;
 
-import org.apache.ibatis.annotations.Param;
-import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.*;
+
 import java.util.List;
 
 /**
@@ -65,4 +65,52 @@ public interface MeteoStationMapper {
         FROM meteo_station
         """)
     Long countStations();
+
+    /**
+     * 新增一个气象站（注意：ST_MakePoint 参数顺序是 经度lon 在前、纬度lat 在后）
+     * 返回 int 表示数据库受影响的行数（插成功 1 条就返回 1）
+     */
+    @Insert("""        
+         INSERT INTO meteo_station (station_code, station_name, province, elevation_m, geom)
+         VALUES (
+                 #{stationCode}, 
+                 #{stationName}, 
+                 #{province}, 
+                 #{elevationM},
+                 ST_SetSRID(
+                     ST_MakePoint(
+                         #{lon}, 
+                         #{lat}
+                     ), 4326)
+                 )
+         """)
+    int insertStation(StationCreateDTO dto);
+
+    @Update("""
+        UPDATE meteo_station 
+        SET 
+            station_name = #{dto.stationName}, 
+            province = #{dto.province}, 
+            elevation_m = #{dto.elevationM}, 
+            geom = ST_SetSRID(
+                ST_MakePoint(
+                    #{dto.lon}, 
+                    #{dto.lat}
+                ), 4326
+            ) 
+        WHERE station_code = #{stationCode}
+        """)
+    int updateStation(@Param("stationCode") String stationCode, @Param("dto") StationUpdateDTO dto);
+
+    @Delete("""
+            DELETE FROM meteo_obs
+            WHERE station_code = #{stationCode}
+        """)
+    int deleteObsByStationCode(@Param("stationCode") String stationCode);
+
+    @Delete("""
+            DELETE FROM meteo_station
+            WHERE station_code = #{stationCode}
+        """)
+    int deleteStationByCode(@Param("stationCode") String stationCode);
 }
