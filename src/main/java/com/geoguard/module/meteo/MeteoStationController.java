@@ -83,4 +83,14 @@ public class MeteoStationController {
     public Result<StationLatestVO> getStationDetail(@PathVariable("stationCode") String stationCode) {
         return Result.ok(stationService.selectLatestByCode(stationCode));
     }
+
+    /**
+     * 给指定气象站上报一条新观测记录
+     * POST /api/meteo/stations/{stationCode}/obs
+     */
+    @PostMapping("/{stationCode}/obs")
+    public Result<Void> reportObs(@PathVariable("stationCode") String stationCode, @RequestBody ObsCreateDTO dto){
+        stationService.reportObs(stationCode, dto);
+        return Result.ok();
+    }
 }

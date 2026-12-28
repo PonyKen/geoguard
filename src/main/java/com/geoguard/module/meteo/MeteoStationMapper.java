@@ -134,4 +134,26 @@ public interface MeteoStationMapper {
         LIMIT 1
         """)
     StationLatestVO selectLatestByCode(@Param("stationCode") String stationCode);
+
+    @Select("""
+        SELECT COUNT(*)
+        FROM meteo_station
+        WHERE station_code = #{stationCode}
+        """)
+    Long countByStationCode(@Param("stationCode") String stationCode);
+
+    @Insert("""        
+        INSERT INTO 
+            meteo_obs (station_code, obs_time, rain_1h, temp_c, humidity, wind_speed, wind_dir)
+        VALUES (
+                #{stationCode}, 
+                #{dto.obsTime}, 
+                #{dto.rain1h}, 
+                #{dto.tempC},               
+                #{dto.humidity}, 
+                #{dto.windSpeed}, 
+                #{dto.windDir}
+                )
+        """)
+    int insertObs(@Param("stationCode") String stationCode, @Param("dto") ObsCreateDTO dto);
 }

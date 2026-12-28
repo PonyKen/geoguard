@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -128,6 +129,40 @@ public class MeteoStationService {
         }
 
         return stationLatestVO;
+    }
+
+    /**
+     * 给指定气象站上报一条新观测记录
+     */
+    public void reportObs(String stationCode, ObsCreateDTO dto){
+        if (stationCode == null || stationCode.isBlank()) {
+            throw new IllegalArgumentException("站号不能为空");
+        }
+
+        if (stationMapper.countByStationCode(stationCode) == 0) {
+            throw new IllegalArgumentException("站点不存在: " + stationCode);
+        }
+
+        if (dto.getRain1h() == null) {
+            dto.setRain1h(0.0);
+        } else if (dto.getRain1h() < 0) {
+            throw new IllegalArgumentException("1小时降雨量不能为负数");
+        }
+        if (dto.getHumidity() != null && (dto.getHumidity() < 0 || dto.getHumidity() > 100)) {
+            throw new IllegalArgumentException("相对湿度必须在 0~100 之间");
+        }
+        if (dto.getWindSpeed() != null && dto.getWindSpeed() < 0) {
+            throw new IllegalArgumentException("风速不能为负数");
+        }
+        if (dto.getWindDir() != null && (dto.getWindDir() < 0 || dto.getWindDir() > 360)) {
+            throw new IllegalArgumentException("风向必须在 0~360 度之间");
+        }
+
+        if (dto.getObsTime() == null) {
+            dto.setObsTime(LocalDateTime.now());
+        }
+
+        stationMapper.insertObs(stationCode, dto);
     }
 
     /**
