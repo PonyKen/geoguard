@@ -115,6 +115,22 @@ public class MeteoStationService {
     }
 
     /**
+     * 业务 7：查询单个气象站最新详情
+     */
+    public StationLatestVO selectLatestByCode(String stationCode) {
+        if (stationCode == null || stationCode.isBlank()) {
+            throw new IllegalArgumentException("站号不能为空");
+        }
+
+        StationLatestVO stationLatestVO = stationMapper.selectLatestByCode(stationCode);
+        if (stationLatestVO == null) {
+            throw new IllegalArgumentException("站点不存在: " + stationCode);
+        }
+
+        return stationLatestVO;
+    }
+
+    /**
      * 私有工具：把站点列表拼装成纯 GeoJSON FeatureCollection（不包 Result）
      */
     private Map<String, Object> buildFeatureCollection(List<StationLatestVO> rows) {

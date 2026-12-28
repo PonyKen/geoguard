@@ -74,4 +74,13 @@ public class MeteoStationController {
         stationService.deleteStation(stationCode);
         return Result.ok();
     }
+
+    /**
+     * 接口 7：查询单个气象站最新详情
+     * GET /api/meteo/stations/{stationCode}
+     */
+    @GetMapping("/{stationCode}")
+    public Result<StationLatestVO> getStationDetail(@PathVariable("stationCode") String stationCode) {
+        return Result.ok(stationService.selectLatestByCode(stationCode));
+    }
 }

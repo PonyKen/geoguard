@@ -4,6 +4,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
  * 全局异常处理器：统一拦截所有 Controller 抛出的异常，转成标准 Result<Void> JSON 返回。
@@ -32,6 +33,14 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MissingServletRequestParameterException.class)
     public Result<Void> handleMissingParam(MissingServletRequestParameterException e) {
         return Result.fail(400, "缺少必填参数: " + e.getParameterName());
+    }
+
+    /**
+     * 捕获 404 接口或静态资源不存在（含浏览器自动请求的 favicon.ico，不打印错误堆栈）
+     */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public Result<Void> handleNotFound(NoResourceFoundException e) {
+        return Result.fail(404, "接口或资源不存在: " + e.getResourcePath());
     }
 
     /**

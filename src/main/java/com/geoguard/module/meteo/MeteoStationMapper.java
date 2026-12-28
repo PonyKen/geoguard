@@ -113,4 +113,25 @@ public interface MeteoStationMapper {
             WHERE station_code = #{stationCode}
         """)
     int deleteStationByCode(@Param("stationCode") String stationCode);
+
+    @Select("""
+        SELECT
+             s.station_code       AS stationCode,
+             s.station_name       AS stationName,
+             s.province           AS province,
+             s.elevation_m        AS elevationM,
+             o.obs_time           AS obsTime,
+             o.rain_1h            AS rain1h,
+             o.temp_c             AS tempC,
+             o.humidity           AS humidity,
+             o.wind_speed         AS windSpeed,
+             o.wind_dir           AS windDir,
+             ST_AsGeoJSON(s.geom) AS geomJson
+        FROM meteo_station s
+        LEFT JOIN meteo_obs o ON s.station_code = o.station_code
+        WHERE s.station_code = #{stationCode}
+        ORDER BY o.obs_time DESC
+        LIMIT 1
+        """)
+    StationLatestVO selectLatestByCode(@Param("stationCode") String stationCode);
 }
