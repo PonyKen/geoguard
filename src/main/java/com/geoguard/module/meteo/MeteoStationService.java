@@ -199,4 +199,20 @@ public class MeteoStationService {
         featureCollection.put("features", features);
         return featureCollection;
     }
+
+    /**
+     * 业务 9：查询某气象站历史观测序列
+     */
+    public List<StationObsVO> getObsHistory(String stationCode, Integer limit){
+        if (stationCode == null || stationCode.isBlank()) {
+            throw new IllegalArgumentException("站号不能为空");
+        }
+        if (limit == null || limit < 1 || limit > 168) {
+            throw new IllegalArgumentException("limit 必须在 1~168 之间");
+        }
+        if(stationMapper.countByStationCode(stationCode) == 0){
+            throw new IllegalArgumentException("站点不存在: " + stationCode);
+        }
+        return stationMapper.selectObsHistory(stationCode, limit);
+    }
 }

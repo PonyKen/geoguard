@@ -93,4 +93,15 @@ public class MeteoStationController {
         stationService.reportObs(stationCode, dto);
         return Result.ok();
     }
+
+    /**
+     * 接口 9：查询某气象站历史观测序列
+     * GET /api/meteo/stations/{stationCode}/obs?limit=24
+     */
+    @GetMapping("/{stationCode}/obs")
+    public Result<List<StationObsVO>> getObsHistory(
+            @PathVariable("stationCode") String stationCode,
+            @RequestParam(value = "limit", defaultValue = "24") int limit) {
+        return Result.ok(stationService.getObsHistory(stationCode, limit));
+    }
 }

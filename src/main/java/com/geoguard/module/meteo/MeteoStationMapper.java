@@ -156,4 +156,19 @@ public interface MeteoStationMapper {
                 )
         """)
     int insertObs(@Param("stationCode") String stationCode, @Param("dto") ObsCreateDTO dto);
+
+    @Select("""
+        SELECT 
+            obs_time   AS obsTime,
+            rain_1h    AS rain1h,
+            temp_c     AS tempC,
+            humidity   AS humidity,
+            wind_speed AS windSpeed,
+            wind_dir   AS windDir
+        FROM meteo_obs
+        WHERE station_code = #{stationCode}
+        ORDER BY obs_time DESC
+        LIMIT #{limit}
+        """)
+    List<StationObsVO> selectObsHistory(@Param("stationCode") String stationCode, @Param("limit") Integer limit);
 }
